@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canva 數位教學增能站 - 高中教師完美簡報指南</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;500;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root {
+            --canva-teal: #00c4cc;
+            --canva-purple: #7d2ae8;
+            --canva-pink: #ff0099;
+            --canva-gold: #ffb800;
+            --bg-light: #f4f7f6;
+            --text-main: #2d333a;
+            --glass-bg: rgba(255, 255, 255, 0.96);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans TC', 'Poppins', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        #p5-background {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+        }
+
+        /* 導覽列 - 調整排版以容納更多選單 */
+        header {
+            position: fixed; top: 0; left: 0; width: 100%; min-height: 80px;
+            background: var(--glass-bg); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 3%; z-index: 1000; box-shadow: 0 2px 20px rgba(0,0,0,0.05);
+            flex-wrap: wrap; gap: 10px;
+        }
+
+        .logo { font-size: 1.3rem; font-weight: 700; color: var(--canva-purple); display: flex; align-items: center; gap: 8px; }
+        
+        nav { flex: 1; display: flex; justify-content: flex-end; }
+        nav ul { display: flex; list-style: none; gap: 16px; flex-wrap: wrap; justify-content: center; }
+        nav a { text-decoration: none; color: var(--text-main); font-weight: 600; font-size: 0.95rem; position: relative; padding: 5px 0; cursor: pointer; transition: 0.3s; white-space: nowrap; }
+        nav a:hover, nav li.active a { color: var(--canva-teal); }
+        nav a::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 3px; background: var(--canva-teal); transition: 0.3s ease; border-radius: 2px; }
+        nav a:hover::after, nav li.active a::after { width: 100%; }
+
+        main {
+            margin-top: 150px; padding: 20px 5%; max-width: 1200px; margin-left: auto; margin-right: auto; min-height: calc(100vh - 200px);
+        }
+
+        .content-section {
+            display: none; background: rgba(255, 255, 255, 0.98); border-radius: 24px; padding: 50px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.06); animation: slideUp 0.5s ease forwards;
+        }
+        .content-section.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 排版與圖片樣式 */
+        .tag { display: inline-block; background: #e6f9fa; color: var(--canva-teal); padding: 6px 16px; border-radius: 50px; font-weight: 600; margin-bottom: 20px; font-size: 0.95rem; }
+        .tag-purple { background: #f3ebff; color: var(--canva-purple); }
+        .tag-pink { background: #fff0f7; color: var(--canva-pink); }
+        .tag-gold { background: #fff8e1; color: var(--canva-gold); }
+        .tag-blue { background: #e6f2ff; color: #0066cc; }
+        
+        h1 { font-size: 2.3rem; margin-bottom: 20px; color: #1a1e23; line-height: 1.3; }
+        h2 { font-size: 1.6rem; margin: 35px 0 15px; color: #3f444a; border-bottom: 2px solid #edf2f7; padding-bottom: 10px; }
+        h3 { font-size: 1.25rem; margin-bottom: 10px; color: #2d333a; }
+        p { font-size: 1.1rem; color: #4a5568; margin-bottom: 20px; text-align: justify; }
+
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; margin-bottom: 30px; }
+        .two-col-align-start { align-items: start; }
+        
+        .img-fluid {
+            width: 100%; height: auto; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            object-fit: cover; max-height: 400px; transition: transform 0.3s ease;
+        }
+        .img-fluid:hover { transform: translateY(-5px); }
+
+        /* 上課流程：時間軸專屬樣式 */
+        .timeline { position: relative; margin: 40px 0 20px 20px; padding-left: 35px; border-left: 3px solid var(--canva-teal); }
+        .timeline-step { position: relative; margin-bottom: 35px; }
+        .timeline-step::before { content: ''; position: absolute; left: -46px; top: 0; width: 18px; height: 18px; background: white; border: 4px solid var(--canva-teal); border-radius: 50%; box-shadow: 0 0 0 4px rgba(0, 196, 204, 0.2); }
+        .timeline-content { background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.04); border: 1px solid #edf2f7; transition: 0.3s; }
+        .timeline-content:hover { transform: translateX(5px); border-color: var(--canva-teal); }
+        .timeline-time { font-weight: 700; color: var(--canva-purple); margin-bottom: 10px; display: inline-block; background: #f3ebff; padding: 5px 12px; border-radius: 20px; font-size: 0.9rem; letter-spacing: 0.5px; }
+        
+        /* 比較與網格區塊 */
+        .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+        .compare-box { padding: 25px; border-radius: 15px; border: 2px solid; }
+        .compare-ng { border-color: #ffcccc; background: #fff5f5; }
+        .compare-ng h4 { color: #e53e3e; margin-bottom: 10px; }
+        .compare-ok { border-color: #c6f6d5; background: #f0fff4; }
+        .compare-ok h4 { color: #38a169; margin-bottom: 10px; }
+
+        .highlight-box { background: linear-gradient(135deg, #f0fdfd 0%, #f6f5ff 100%); border-left: 5px solid var(--canva-teal); padding: 25px; border-radius: 0 20px 20px 0; margin: 25px 0; }
+
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; margin-top: 25px; }
+        .tile { background: #f8fafd; padding: 30px; border-radius: 20px; border: 1px solid #edf2f7; transition: 0.3s; }
+        .tile:hover { transform: translateY(-5px); border-color: var(--canva-teal); box-shadow: 0 10px 25px rgba(0, 196, 204, 0.1); }
+        .tile i { font-size: 2.2rem; margin-bottom: 15px; }
+
+        .btn { background: var(--canva-purple); color: white; border: none; padding: 14px 28px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 1rem; transition: 0.3s; display: inline-flex; align-items: center; gap: 10px; }
+        .btn:hover { background: #651ec3; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(125,42,232,0.3); }
+        kbd { background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 2px 0 #cbd5e1; color: #334155; font-family: monospace; font-size: 0.9em; padding: 3px 8px; margin: 0 3px; }
+
+        footer { text-align: center; padding: 30px; color: #718096; font-size: 0.95rem; margin-top: 20px; }
+
+        @media (max-width: 1100px) {
+            header { flex-direction: column; justify-content: center; padding: 15px; }
+            nav { justify-content: center; width: 100%; }
+            main { margin-top: 190px; padding: 10px; }
+            .two-col, .compare-grid { grid-template-columns: 1fr; }
+            .content-section { padding: 30px 20px; }
+            .timeline { margin-left: 10px; padding-left: 20px; }
+            .timeline-step::before { left: -31px; width: 14px; height: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="p5-background"></div>
+
+    <header>
+        <div class="logo"><i class="fa-solid fa-layer-group"></i> <span>Canva 高中教師增能網</span></div>
+        <nav>
+            <ul>
+                <li id="menu-home" class="nav-item active"><a onclick="switchSection('home')">首頁</a></li>
+                <li id="menu-painpoints" class="nav-item"><a onclick="switchSection('painpoints')">老師痛點</a></li>
+                <li id="menu-students" class="nav-item"><a onclick="switchSection('students')">學生期待</a></li>
+                <li id="menu-logic" class="nav-item"><a onclick="switchSection('logic')">教學架構</a></li>
+                <li id="menu-flow" class="nav-item"><a onclick="switchSection('flow')">上課流程</a></li> <li id="menu-design" class="nav-item"><a onclick="switchSection('design')">排版對照</a></li>
+                <li id="menu-ai" class="nav-item"><a onclick="switchSection('ai')">AI 魔法</a></li>
+                <li id="menu-game" class="nav-item"><a onclick="switchSection('game')">遊戲化</a></li>
+                <li id="menu-shortcuts" class="nav-item"><a onclick="switchSection('shortcuts')">快捷鍵</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="sec-home" class="content-section active">
+            <div class="two-col">
+                <div>
+                    <span class="tag">數位教材升級</span>
+                    <h1>將 Canva 完美融入<br>高中多元課堂</h1>
+                    <p>這是一個專為高中教職員設計的實戰網站。一份具備視覺引導力與互動性的簡報，能有效降低學生的認知負荷，並大幅提升課堂參與度。</p>
+                    <p>本站完整收錄了<strong>教學現場痛點、課程架構、實戰上課流程、AI 生成技術，以及遊戲化教案</strong>。讓我們透過教育科技，把講台變成最吸引人的知識舞台。</p>
+                    <div style="margin-top: 25px;">
+                        <button class="btn" onclick="switchSection('flow')">查看 50 分鐘上課流程 <i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                </div>
+                <div>
+                    <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="科技與教育" class="img-fluid">
+                </div>
+            </div>
+            
+            <div class="highlight-box" style="margin-top: 20px; border-left-color: var(--canva-purple);">
+                <p style="margin: 0; font-size: 0.95rem; color: #4a5568;">
+                    <i class="fa-solid fa-lightbulb" style="color: var(--canva-purple);"></i> <strong>背景互動體驗：</strong>在畫面上移動滑鼠，觀察背景知識節點的聚合；點擊畫面任意處，感受知識傳遞的波紋擴散與粒子彈開效果。
+                </p>
+            </div>
+        </section>
+
+        <section id="sec-painpoints" class="content-section">
+            <span class="tag tag-pink">教學現場剖析</span>
+            <h1>老師在備課與教學上的三大痛點</h1>
+            <p>在高中緊湊的教學時程中，許多老師想讓教材變得更豐富，卻往往在實務上遇到難以跨越的障礙。Canva 能精準解決以下三大問題：</p>
+            
+            <div class="grid-container">
+                <div class="tile" style="border-top: 4px solid #e53e3e;">
+                    <i class="fa-solid fa-hourglass-half" style="color: #e53e3e;"></i>
+                    <h3>痛點 1：備課耗時</h3>
+                    <p style="font-size: 0.95rem;"><strong>現況：</strong> 課務與行政已經滿檔，找無版權圖片又怕觸法。<br><br>
+                    <strong>💡 Canva 解方：</strong> 內建數千種「教育專屬範本」與免授權高畫質圖庫，省下大量找素材的時間。</p>
+                </div>
+                <div class="tile" style="border-top: 4px solid #dd6b20;">
+                    <i class="fa-solid fa-object-ungroup" style="color: #dd6b20;"></i>
+                    <h3>痛點 2：排版雜亂</h3>
+                    <p style="font-size: 0.95rem;"><strong>現況：</strong> 想把多個重點放在同一頁，結果文字擠成一團。<br><br>
+                    <strong>💡 Canva 解方：</strong> 智慧對齊與「樣式調色盤」功能。一鍵套用專業配色與字體階層。</p>
+                </div>
+                <div class="tile" style="border-top: 4px solid #3182ce;">
+                    <i class="fa-solid fa-users-slash" style="color: #3182ce;"></i>
+                    <h3>痛點 3：單向輸出</h3>
+                    <p style="font-size: 0.95rem;"><strong>現況：</strong> 老師在台上講得口乾舌燥，台下缺乏互動。<br><br>
+                    <strong>💡 Canva 解方：</strong> 無縫嵌入影音、倒數計時器，甚至能利用 Canva 白板讓全班同時數位協作。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-students" class="content-section">
+            <span class="tag tag-purple">學習者視角</span>
+            <h1>數位原生代：學生期待的數位課堂</h1>
+            
+            <div class="two-col">
+                <div>
+                    <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="學生討論與互動" class="img-fluid" style="max-height: 350px;">
+                </div>
+                <div>
+                    <h2>👁️ 一目了然的圖解</h2>
+                    <p>學生希望看到複雜的概念被轉化為流程圖、時間軸或資訊圖表。他們需要的是「理解的捷徑」，而不是更多的文字閱讀測驗。</p>
+                    
+                    <h2 style="margin-top: 25px;">🎯 視覺的動態節奏</h2>
+                    <p>學生的專注力需要被不斷喚醒。適時切換短影音、利用 Canva 頁面平移動畫逐字揭曉答案（製造懸念），或是突如其來的互動問答頁面，能有效重新抓住學生的眼球。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-logic" class="content-section">
+            <span class="tag">教學邏輯</span>
+            <h1>簡報架構：從開場到收尾的黃金比例</h1>
+            <p>善用「模塊化」的概念，將 50 分鐘的課程切分成容易消化的單元。以探究與實作課程為例：</p>
+            
+            <div class="grid-container">
+                <div class="tile">
+                    <i class="fa-solid fa-magnet" style="color: var(--canva-purple);"></i>
+                    <h3>1. Hook (吸睛開場)</h3>
+                    <p>放兩張圖片讓學生舉手猜哪張是假的。利用視覺衝擊第一時間抓住注意力。</p>
+                </div>
+                <div class="tile">
+                    <i class="fa-solid fa-sitemap" style="color: var(--canva-purple);"></i>
+                    <h3>2. Outline (學習地圖)</h3>
+                    <p>用清晰的路線圖秀出今天的三個破關任務。建立接下來的預期心理，讓學生掌握學習主導權。</p>
+                </div>
+                <div class="tile">
+                    <i class="fa-solid fa-layer-group" style="color: var(--canva-purple);"></i>
+                    <h3>3. Chunk (內容拆解)</h3>
+                    <p>將複雜概念拆成小單元。一頁投影片只講一個條件，並善用 Canva 的形狀工具繪製分支圖。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-flow" class="content-section">
+            <span class="tag tag-blue">實務應用</span>
+            <h1>Canva 實戰：50 分鐘完美上課流程</h1>
+            <p>將理論化為實踐。當您走進教室，如何利用 Canva 將原本沉悶的講述課，轉變為一堂具備高互動性與實作產出的精彩課程？以下是結合 STEAM 跨領域與科技互動的標準上課流程：</p>
+
+            <div class="timeline">
+                <div class="timeline-step">
+                    <div class="timeline-content">
+                        <span class="timeline-time"><i class="fa-solid fa-desktop"></i> 課前 5 分鐘：數位環境預備</span>
+                        <h3 style="color: var(--text-main); margin-top: 5px;">建立白板與派發任務</h3>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">在上課前，先將 Canva 簡報模式準備好，並預先建立一份 <strong>Canva 白板 (Whiteboard)</strong>。透過學習平台（如 Google Classroom）將白板共編連結發送給學生，確保每位學生登入載具後即可就緒。</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-step">
+                    <div class="timeline-content">
+                        <span class="timeline-time"><i class="fa-solid fa-fire"></i> 第 0 - 10 分鐘：引發動機 (Hook)</span>
+                        <h3 style="color: var(--text-main); margin-top: 5px;">視覺衝擊與破冰</h3>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">播放一段 Canva 內建的高畫質短影音，或展示一個強烈的視覺對比圖來帶出今日 STEAM 主題。接著，開啟簡報的 <strong>Canva Live 問答功能</strong>，讓學生用手機掃描 QR Code 匿名留言，即時在大螢幕上看到全班的想法，迅速炒熱氣氛。</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-step">
+                    <div class="timeline-content">
+                        <span class="timeline-time"><i class="fa-solid fa-puzzle-piece"></i> 第 10 - 25 分鐘：核心概念拆解</span>
+                        <h3 style="color: var(--text-main); margin-top: 5px;">高效資訊傳遞</h3>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">運用「留白美學」與「圖表化」的簡報進行講述。一頁只講述一個核心概念。過程中適時使用鍵盤快捷鍵（如按 <strong>B</strong> 讓螢幕畫面模糊），引導學生將視線從大螢幕轉回老師身上，集中聽講專注力。</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-step">
+                    <div class="timeline-content">
+                        <span class="timeline-time"><i class="fa-solid fa-users-gear"></i> 第 25 - 40 分鐘：學生實作與小組協作</span>
+                        <h3 style="color: var(--text-main); margin-top: 5px;">從聽眾變為創作者</h3>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">切換至 Canva 白板，讓學生進行分組實作。無論是整理專題心智圖、製作多媒體海報，或是進行 App 介面的版面排列實作，Canva 的即時同步功能能讓全班像在使用專業設計軟體般共同參與。老師可按下鍵盤數字鍵（如 <strong>15</strong>）啟動大螢幕倒數計時器，掌控實作節奏。</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-step">
+                    <div class="timeline-content">
+                        <span class="timeline-time"><i class="fa-solid fa-microphone"></i> 第 40 - 50 分鐘：總結與回饋</span>
+                        <h3 style="color: var(--text-main); margin-top: 5px;">收斂與彩帶慶祝</h3>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">邀請 1-2 組學生上台，直接在白板上展示小組成果。最後，用一張視覺化的重點提示圖回顧今日課程，並按下快捷鍵「<strong>C</strong>」在螢幕撒下數位彩帶，為學生的努力給予正向的視覺回饋，完美收尾。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-design" class="content-section">
+            <span class="tag tag-purple">視覺美學</span>
+            <h1>降低認知負荷：排版 NG/OK 對照實錄</h1>
+            <p>製作完美簡報的關鍵在於「刪減」與「對比」。</p>
+
+            <div class="compare-grid">
+                <div class="compare-box compare-ng">
+                    <h4><i class="fa-solid fa-xmark"></i> NG 版：課本搬家型</h4>
+                    <ul>
+                        <li>標題和內文大小幾乎一樣，沒有層次。</li>
+                        <li>300 字的維基百科定義直接貼上。</li>
+                        <li>背景花俏干擾閱讀，字體顏色刺眼。</li>
+                    </ul>
+                </div>
+                <div class="compare-box compare-ok">
+                    <h4><i class="fa-solid fa-check"></i> 完美版：重點聚焦型</h4>
+                    <ul>
+                        <li><strong>字體階層：</strong>標題極大 (黑體粗)，內文適中。</li>
+                        <li><strong>文字精煉：</strong>把 300 字濃縮成「3 個關鍵詞」，列點呈現。</li>
+                        <li><strong>留白美學：</strong>深色純色背景搭配白色文字與簡單圖示。</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-ai" class="content-section">
+            <span class="tag tag-gold">AI 科技賦能</span>
+            <h1>Magic Studio 釋放 AI 教學潛力</h1>
+            <p>Canva 內建的 AI 功能可以幫您省下極大的時間成本。AI 不只是學生的工具，更是老師備課的超級外掛：</p>
+            
+            <div class="two-col two-col-align-start" style="margin-top: 30px;">
+                <div class="grid-container" style="margin-top: 0; grid-template-columns: 1fr;">
+                    <div class="tile" style="border-top: 4px solid var(--canva-gold); padding: 25px;">
+                        <h3 style="font-size: 1.15rem;"><i class="fa-solid fa-pen-nib" style="color: var(--canva-gold);"></i> 魔法撰寫 (Magic Write)</h3>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">缺乏靈感？輸入指令，AI 就會自動為投影片生成結構完整的教學講稿與重點摘要。</p>
+                    </div>
+                    <div class="tile" style="border-top: 4px solid var(--canva-gold); padding: 25px;">
+                        <h3 style="font-size: 1.15rem;"><i class="fa-solid fa-image" style="color: var(--canva-gold);"></i> 魔法媒體 (Text to Image)</h3>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">直接輸入指令（如：未來科技感的高中教室），Canva 會為您生成獨一無二的無版權圖片。</p>
+                    </div>
+                </div>
+                <div>
+                    <img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="人工智慧魔法生成" class="img-fluid" style="height: 100%; object-fit: cover;">
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-game" class="content-section">
+            <span class="tag" style="background: #e6fffa; color: #00a389;">創意互動</span>
+            <h1>遊戲化設計：讓學習變成一場破關</h1>
+            
+            <div class="two-col" style="margin-top: 20px;">
+                <div>
+                    <img src="https://images.unsplash.com/photo-1606326608606-aa0b62935f2b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="遊戲化學習與桌遊" class="img-fluid">
+                </div>
+                <div>
+                    <div class="tile" style="background: #fff; border-left: 5px solid #00a389; margin-bottom: 20px;">
+                        <h3 style="color: #00a389;"><i class="fa-solid fa-door-open"></i> 數位密室逃脫</h3>
+                        <p style="font-size: 0.95rem;">在 Canva 繪製房間場景，利用「新增連結」功能，將特定物件連結到線上測驗。學生點擊正確物件解題才能過關。</p>
+                    </div>
+                    <div class="tile" style="background: #fff; border-left: 5px solid #00a389;">
+                        <h3 style="color: #00a389;"><i class="fa-solid fa-dice"></i> 議題互動桌遊板</h3>
+                        <p style="font-size: 0.95rem;">搜尋「Board Game」範本。老師自訂格子與命運卡牌，讓小組在桌遊中探討跨領域議題。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-shortcuts" class="content-section">
+            <span class="tag">課堂互動祕技</span>
+            <h1>抓住學生的眼球：魔法快捷鍵</h1>
+            <p>在 Canva 進入「全螢幕放映」模式時，按下鍵盤字母即可召喚課堂特效：</p>
+
+            <div class="two-col two-col-align-start" style="margin-top: 30px;">
+                <div class="tile" style="background: #fff;">
+                    <h2><i class="fa-regular fa-keyboard"></i> 鍵盤特效</h2>
+                    <ul style="line-height: 2.2; margin-left: 20px; color: #4a5568;">
+                        <li>按 <kbd>0</kbd> ~ <kbd>9</kbd>：叫出<strong>倒數計時器</strong> (小組討論必備)。</li>
+                        <li>按 <kbd>C</kbd>：撒下<strong>彩帶 (Confetti)</strong>，表揚學生用。</li>
+                        <li>按 <kbd>B</kbd>：畫面<strong>模糊 (Blur)</strong>，讓學生視線轉回老師。</li>
+                        <li>按 <kbd>Q</kbd>：出現<strong>安靜 (Quiet)</strong> 符號，管理秩序。</li>
+                    </ul>
+                </div>
+                <div>
+                    <h2><i class="fa-solid fa-pen-ruler"></i> 白板與協作</h2>
+                    <div style="margin-bottom: 20px; background: #f8fafd; padding: 20px; border-radius: 12px;">
+                        <h4 style="color: var(--canva-purple);">即時畫筆標記</h4>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">按下 <kbd>Shift</kbd> + <kbd>D</kbd> 開啟畫筆，直接在投影片上圈出重點、解題推導。</p>
+                    </div>
+                    <div style="background: #f8fafd; padding: 20px; border-radius: 12px;">
+                        <h4 style="color: var(--canva-purple);">Canva Whiteboard (白板)</h4>
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">分享白板連結，讓全班利用載具在同一個畫布上貼虛擬便利貼協作。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>&copy; 2026 數位教育增能站 | 用心打造高中課堂的新視覺體驗</p>
+    </footer>
+
+    <script>
+        // 切換頁籤邏輯
+        function switchSection(targetId) {
+            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.getElementById('sec-' + targetId).classList.add('active');
+            document.getElementById('menu-' + targetId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // p5.js 高互動背景
+        let particles = [];
+        let ripples = [];
+
+        function setup() {
+            let canvas = createCanvas(windowWidth, windowHeight);
+            canvas.parent('p5-background');
+            let pCount = windowWidth < 768 ? 40 : 80;
+            for (let i = 0; i < pCount; i++) particles.push(new Particle());
+        }
+
+        function draw() {
+            clear();
+            background(244, 247, 246, 160);
+
+            particles.forEach(p => {
+                p.move();
+                p.display();
+                p.connect(particles);
+            });
+
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                ripples[i].update();
+                ripples[i].display();
+                if (ripples[i].isFinished()) ripples.splice(i, 1);
+            }
+        }
+
+        function mousePressed() {
+            ripples.push(new Ripple(mouseX, mouseY));
+            particles.forEach(p => {
+                let d = dist(mouseX, mouseY, p.pos.x, p.pos.y);
+                if (d < 250) {
+                    let force = p5.Vector.sub(p.pos, createVector(mouseX, mouseY));
+                    force.setMag(map(d, 0, 250, 15, 1));
+                    p.vel.add(force);
+                }
+            });
+        }
+
+        function windowResized() { resizeCanvas(windowWidth, windowHeight); }
+
+        class Particle {
+            constructor() {
+                this.pos = createVector(random(width), random(height));
+                this.vel = createVector(random(-0.5, 0.5), random(-0.5, 0.5));
+                this.size = random(3, 7);
+            }
+            move() {
+                let mouse = createVector(mouseX, mouseY);
+                let d = dist(this.pos.x, this.pos.y, mouse.x, mouse.y);
+                if (d < 300) {
+                    let attraction = p5.Vector.sub(mouse, this.pos);
+                    attraction.setMag(0.02);
+                    this.vel.add(attraction);
+                }
+                this.pos.add(this.vel);
+                this.vel.limit(2.5);
+                if (this.pos.x < 0 || this.pos.x > width) this.vel.x *= -1;
+                if (this.pos.y < 0 || this.pos.y > height) this.vel.y *= -1;
+            }
+            display() {
+                noStroke(); fill(0, 196, 204, 100); circle(this.pos.x, this.pos.y, this.size);
+            }
+            connect(others) {
+                others.forEach(o => {
+                    let d = dist(this.pos.x, this.pos.y, o.pos.x, o.pos.y);
+                    if (d < 130) {
+                        stroke(125, 42, 232, map(d, 0, 130, 60, 0));
+                        strokeWeight(1.2);
+                        line(this.pos.x, this.pos.y, o.pos.x, o.pos.y);
+                    }
+                });
+                let mouseD = dist(this.pos.x, this.pos.y, mouseX, mouseY);
+                if (mouseD < 150) {
+                    stroke(0, 196, 204, map(mouseD, 0, 150, 150, 0));
+                    strokeWeight(1.5);
+                    line(this.pos.x, this.pos.y, mouseX, mouseY);
+                }
+            }
+        }
+
+        class Ripple {
+            constructor(x, y) { this.pos = createVector(x, y); this.r = 0; this.alpha = 255; }
+            update() { this.r += 5; this.alpha -= 4; }
+            display() { noFill(); stroke(0, 196, 204, this.alpha); strokeWeight(3); circle(this.pos.x, this.pos.y, this.r); }
+            isFinished() { return this.alpha <= 0; }
+        }
+    </script>
+</body>
+</html>
